@@ -204,8 +204,9 @@ func TestToToolCallsPreservesIDs(t *testing.T) {
 			Type:  "function",
 			Index: 2,
 			Function: struct {
-				Name      string `json:"name"`
-				Arguments string `json:"arguments"`
+				Name             string `json:"name"`
+				Arguments        string `json:"arguments"`
+				ThoughtSignature string `json:"thought_signature,omitempty"`
 			}{
 				Name:      "get_weather",
 				Arguments: `{"location":"Seattle"}`,
@@ -216,8 +217,9 @@ func TestToToolCallsPreservesIDs(t *testing.T) {
 			Type:  "function",
 			Index: 7,
 			Function: struct {
-				Name      string `json:"name"`
-				Arguments string `json:"arguments"`
+				Name             string `json:"name"`
+				Arguments        string `json:"arguments"`
+				ThoughtSignature string `json:"thought_signature,omitempty"`
 			}{
 				Name:      "get_time",
 				Arguments: `{"timezone":"UTC"}`,
@@ -410,6 +412,53 @@ func TestToChatCompletion_WithoutLogprobs(t *testing.T) {
 	// When no logprobs, Logprobs should be nil
 	if result.Choices[0].Logprobs != nil {
 		t.Error("expected Logprobs to be nil when not requested")
+	}
+}
+
+func TestToChatCompletion_Signature(t *testing.T) {
+	resp := api.ChatResponse{
+		Model: "test-model",
+		Message: api.Message{
+			Role:      "assistant",
+			Content:   "Hello",
+			Thinking:  "Thought...",
+			Signature: "sig123",
+			ToolCalls: []api.ToolCall{
+				{
+					ID: "call1",
+					Function: api.ToolCallFunction{
+						Name:             "test_tool",
+						Arguments:        testArgs(map[string]any{"arg1": "val1"}),
+						ThoughtSignature: "thought_sig456",
+					},
+				},
+			},
+		},
+		Done: true,
+	}
+
+	result := ToChatCompletion("test-id", resp)
+
+	if len(result.Choices) != 1 {
+		t.Fatalf("expected 1 choice, got %d", len(result.Choices))
+	}
+
+	msg := result.Choices[0].Message
+	if msg.Reasoning != "Thought..." {
+		t.Errorf("expected reasoning %q, got %q", "Thought...", msg.Reasoning)
+	}
+
+	if msg.Signature != "sig123" {
+		t.Errorf("expected signature %q, got %q", "sig123", msg.Signature)
+	}
+
+	if len(msg.ToolCalls) != 1 {
+		t.Fatalf("expected 1 tool call, got %d", len(msg.ToolCalls))
+	}
+
+	tc := msg.ToolCalls[0]
+	if tc.Function.ThoughtSignature != "thought_sig456" {
+		t.Errorf("expected thought_signature %q, got %q", "thought_sig456", tc.Function.ThoughtSignature)
 	}
 }
 

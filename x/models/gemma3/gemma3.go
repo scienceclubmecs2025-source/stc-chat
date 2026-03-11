@@ -1,5 +1,3 @@
-//go:build mlx
-
 // Package gemma3 provides the Gemma 3 text model implementation for MLX.
 package gemma3
 
@@ -428,6 +426,10 @@ func (m *Model) Unembed(x *mlx.Array) *mlx.Array {
 
 func (m *Model) NumLayers() int {
 	return len(m.Layers)
+}
+
+func (m *Model) MaxContextLength() int {
+	return int(m.MaxPositionEmbeddings)
 }
 
 func (m *Model) Tokenizer() *tokenizer.Tokenizer {

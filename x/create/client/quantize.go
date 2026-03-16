@@ -10,7 +10,7 @@ import (
 	"strconv"
 
 	"github.com/ollama/ollama/x/create"
-	"github.com/ollama/ollama/x/imagegen/mlx"
+	"github.com/ollama/ollama/x/mlxrunner/mlx"
 )
 
 // quantizeParams maps quantization type names to MLX quantize parameters.
@@ -63,14 +63,14 @@ func loadAndQuantizeArray(r io.Reader, name, quantize string, arrays map[string]
 	}
 
 	if quantize == "" {
-		arr = mlx.Contiguous(arr)
+		arr = mlx.Contiguous(arr, false)
 		arrays[name] = arr
 		return tmpPath, []*mlx.Array{arr}, st, nil
 	}
 
 	// Convert to float type if needed (quantize expects float)
-	if arr.Dtype() != mlx.DtypeBFloat16 && arr.Dtype() != mlx.DtypeFloat32 && arr.Dtype() != mlx.DtypeFloat16 {
-		arr = mlx.AsType(arr, mlx.DtypeBFloat16)
+	if arr.DType() != mlx.DTypeBFloat16 && arr.DType() != mlx.DTypeFloat32 && arr.DType() != mlx.DTypeFloat16 {
+		arr = mlx.AsType(arr, mlx.DTypeBFloat16)
 		mlx.Eval(arr)
 	}
 
@@ -82,14 +82,14 @@ func loadAndQuantizeArray(r io.Reader, name, quantize string, arrays map[string]
 
 	qweight, scales, qbiases := mlx.Quantize(arr, params.groupSize, params.bits, params.mode)
 
-	qweight = mlx.Contiguous(qweight)
-	scales = mlx.Contiguous(scales)
+	qweight = mlx.Contiguous(qweight, false)
+	scales = mlx.Contiguous(scales, false)
 	arrays[name] = qweight
 	arrays[name+".scale"] = scales
 	toEval = append(toEval, qweight, scales)
 
 	if qbiases != nil {
-		qbiases = mlx.Contiguous(qbiases)
+		qbiases = mlx.Contiguous(qbiases, false)
 		arrays[name+".bias"] = qbiases
 		toEval = append(toEval, qbiases)
 	}
@@ -194,8 +194,7 @@ func quantizePackedGroup(inputs []create.PackedTensorInput) ([]byte, error) {
 
 // QuantizeSupported returns true if quantization is supported (MLX library available)
 func QuantizeSupported() bool {
-	mlx.InitMLX()
-	return mlx.IsMLXAvailable()
+	return mlx.CheckInit() == nil
 }
 
 // ensureTempDir creates the temp directory for quantization if it doesn't exist

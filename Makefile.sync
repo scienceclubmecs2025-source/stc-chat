@@ -1,6 +1,6 @@
 UPSTREAM=https://github.com/ggml-org/llama.cpp.git
 WORKDIR=llama/vendor
-FETCH_HEAD=ec98e2002
+FETCH_HEAD=6b10a82c00064d4ead889b09d7fae9eff6927d57
 
 .PHONY: help
 help:

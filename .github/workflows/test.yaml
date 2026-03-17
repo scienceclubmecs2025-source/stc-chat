@@ -121,7 +121,7 @@ jobs:
             install: https://download.amd.com/developer/eula/rocm-hub/AMD-Software-PRO-Edition-24.Q4-WinSvr2022-For-HIP.exe
             flags: '-DAMDGPU_TARGETS=gfx1010 -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_C_FLAGS="-parallel-jobs=4 -Wno-ignored-attributes -Wno-deprecated-pragma" -DCMAKE_CXX_FLAGS="-parallel-jobs=4 -Wno-ignored-attributes -Wno-deprecated-pragma"'
           - preset: Vulkan
-            install: https://sdk.lunarg.com/sdk/download/1.4.321.1/windows/vulkansdk-windows-X64-1.4.321.1.exe
+            install: https://sdk.lunarg.com/sdk/download/1.4.341.1/windows/vulkansdk-windows-X64-1.4.341.1.exe
           - preset: 'MLX CUDA 13'
             install: https://developer.download.nvidia.com/compute/cuda/13.0.0/local_installers/cuda_13.0.0_windows.exe
             cudnn-install: https://developer.download.nvidia.com/compute/cudnn/redist/cudnn/windows-x86_64/cudnn-windows-x86_64-9.18.1.3_cuda13-archive.zip
@@ -142,7 +142,7 @@ jobs:
     runs-on: windows
     steps:
       - run: |
-          choco install -y --no-progress ccache ninja
+          choco install -y --no-progress ccache ninja || choco install -y --no-progress ninja
           if (Get-Command ccache -ErrorAction SilentlyContinue) {
             ccache -o cache_dir=${{ github.workspace }}\.ccache
           }
@@ -251,6 +251,8 @@ jobs:
       CGO_ENABLED: '1'
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-go@v5
         with:
           go-version-file: 'go.mod'
@@ -262,7 +264,8 @@ jobs:
           node-version: '20'
       - name: Install UI dependencies
         working-directory: ./app/ui/app
-        run: npm ci
+        run: |
+          npm ci || npm ci || npm ci
       - name: Install tscriptify
         run: |
           go install github.com/tkrajina/typescriptify-golang-structs/tscriptify@latest
@@ -279,7 +282,8 @@ jobs:
 
       - uses: golangci/golangci-lint-action@v9
         with:
-          only-new-issues: true
+          only-new-issues: false
+          args: --timeout=10m --new-from-rev=${{ github.event.pull_request.base.sha }}
 
   patches:
     runs-on: ubuntu-latest

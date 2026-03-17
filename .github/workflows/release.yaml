@@ -92,7 +92,7 @@ jobs:
             flags: ''
           - os: windows
             arch: amd64
-            preset: 'CUDA 13'
+            preset: 'CUDA 13 Windows'
             install: https://developer.download.nvidia.com/compute/cuda/13.0.0/local_installers/cuda_13.0.0_windows.exe
             cuda-components:
               - '"cudart"'
@@ -114,7 +114,7 @@ jobs:
           - os: windows
             arch: amd64
             preset: Vulkan
-            install: https://sdk.lunarg.com/sdk/download/1.4.321.1/windows/vulkansdk-windows-X64-1.4.321.1.exe
+            install: https://sdk.lunarg.com/sdk/download/1.4.341.1/windows/vulkansdk-windows-X64-1.4.341.1.exe
             flags: ''
             runner_dir: 'vulkan'
           - os: windows
@@ -143,7 +143,7 @@ jobs:
     steps:
       - name: Install system dependencies
         run: |
-          choco install -y --no-progress ccache ninja
+          choco install -y --no-progress ccache ninja || choco install -y --no-progress ninja
           if (Get-Command ccache -ErrorAction SilentlyContinue) {
             ccache -o cache_dir=${{ github.workspace }}\.ccache
           }
